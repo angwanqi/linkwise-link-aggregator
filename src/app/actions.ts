@@ -1,12 +1,12 @@
 'use server';
 
 import { z } from 'zod';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { collection, serverTimestamp } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { summarizeLink } from '@/ai/flows/auto-summarize-link';
 import { generateTags } from '@/ai/flows/intelligent-tagging';
 import { placeholderImages } from '@/lib/placeholder-images';
-import { initializeFirebase } from '@/firebase';
+import { initializeFirebase, addDocumentNonBlocking } from '@/firebase';
 
 const AddLinkSchema = z.object({
   url: z.string().url({ message: 'Please enter a valid URL.' }),
@@ -67,7 +67,7 @@ export async function addLinkAction(prevState: any, formData: FormData, user: {u
     const imageUrl = randomImage.imageUrl;
 
     // Stage 5: Save to Firestore
-    await addDoc(collection(firestore, 'users', user.uid, 'links'), {
+    addDocumentNonBlocking(collection(firestore, 'users', user.uid, 'links'), {
       userId: user.uid,
       url,
       title,
