@@ -111,3 +111,25 @@ export async function addLinkAction(uid: string | null, prevState: any, formData
     };
   }
 }
+
+export async function deleteLinkAction(prevState: any, formData: FormData) {
+  const uid = formData.get('userId') as string;
+  const linkId = formData.get('linkId') as string;
+
+  if (!uid || !linkId) {
+    return {
+      message: 'User ID and Link ID are required.',
+      isError: true,
+    };
+  }
+
+  // NOTE: Firestore deletion will happen on the client-side for optimistic UI updates.
+  // This server action is primarily for revalidation.
+  
+  revalidatePath('/dashboard');
+  return {
+    message: 'Link will be deleted.',
+    isError: false,
+    deletedLinkId: linkId,
+  };
+}

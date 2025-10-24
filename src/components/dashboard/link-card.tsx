@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge';
 import type { Link as LinkType } from '@/lib/types';
 import { ArrowUpRight } from 'lucide-react';
+import DeleteLinkDialog from './delete-link-dialog';
 
 export default function LinkCard({ link }: { link: LinkType }) {
   const domain = new URL(link.url).hostname;
@@ -19,6 +20,9 @@ export default function LinkCard({ link }: { link: LinkType }) {
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           data-ai-hint="placeholder image"
         />
+        <div className="absolute top-2 right-2">
+            <DeleteLinkDialog linkId={link.id!} />
+        </div>
       </div>
       <CardHeader>
         <CardTitle className="font-headline text-xl leading-tight">
