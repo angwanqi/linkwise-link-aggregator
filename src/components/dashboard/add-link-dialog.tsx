@@ -19,7 +19,7 @@ import { useFormStatus } from 'react-dom';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useUser, useFirestore, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -55,11 +55,10 @@ export default function AddLinkDialog({ children }: { children: React.ReactNode 
           description: state.message,
           variant: 'destructive',
         });
-      } else if (state.data && user) {
+      } else if (state.data && user && firestore) {
         // Data processing was successful on server, now add to Firestore on client
         addDocumentNonBlocking(collection(firestore, 'users', user.uid, 'links'), {
             ...state.data,
-            createdAt: serverTimestamp(),
         });
         toast({
           title: 'Success!',
@@ -73,11 +72,8 @@ export default function AddLinkDialog({ children }: { children: React.ReactNode 
 
   const onOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-      // Reset form state and errors when dialog is closed
-      startTransition(() => {
-        // @ts-ignore
-        dispatch(initialState);
-      });
+      // Reset the form when the dialog is closed.
+      // The action state will reset on the next submission.
       formRef.current?.reset();
     }
     setOpen(isOpen);
