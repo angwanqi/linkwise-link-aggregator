@@ -25,6 +25,24 @@ async function getUrlTitle(url: string): Promise<string> {
   }
 }
 
+async function getUrlContent(url: string): Promise<string> {
+    try {
+        const response = await fetch(url, { headers: { 'User-Agent': 'LinkWiseBot/1.0' }, next: { revalidate: 3600 } });
+        if (!response.ok) {
+            console.error(`Error fetching URL content: ${response.status} ${response.statusText}`);
+            return '';
+        }
+        // Very basic content extraction, might need a library like Cheerio for better results
+        const text = await response.text();
+        const bodyMatch = text.match(/<body[^>]*>([\s\S]*)<\/body>/i);
+        return bodyMatch ? bodyMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+    } catch (error) {
+        console.error('Error fetching URL content:', error);
+        return '';
+    }
+}
+
+
 export async function addLinkAction(uid: string | null, prevState: any, formData: FormData) {
   if (!uid) {
     return {
@@ -49,12 +67,15 @@ export async function addLinkAction(uid: string | null, prevState: any, formData
   const { url } = validatedFields.data;
 
   try {
-    // Stage 1: Get Title
-    const title = await getUrlTitle(url);
-
+    // Stage 1: Get Title and Content (run in parallel)
+    const [title, content] = await Promise.all([
+      getUrlTitle(url),
+      getUrlContent(url)
+    ]);
+    
     // Stage 2: AI Summarization & Tagging (run in parallel)
     const [summaryResult, tagsResult] = await Promise.all([
-      summarizeLink({ link: url }),
+      summarizeLink({ content }),
       generateTags({ url, title, summary: '' }) // Pass empty summary initially for faster tagging
     ]);
     
