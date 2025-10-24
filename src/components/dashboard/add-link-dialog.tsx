@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { addLinkAction } from '@/app/actions';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
@@ -43,6 +43,7 @@ export default function AddLinkDialog({ children }: { children: React.ReactNode 
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
     if (!state) return;
@@ -73,8 +74,10 @@ export default function AddLinkDialog({ children }: { children: React.ReactNode 
   const onOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
       // Reset form state and errors when dialog is closed
-      // @ts-ignore
-      dispatch(initialState);
+      startTransition(() => {
+        // @ts-ignore
+        dispatch(initialState);
+      });
       formRef.current?.reset();
     }
     setOpen(isOpen);
