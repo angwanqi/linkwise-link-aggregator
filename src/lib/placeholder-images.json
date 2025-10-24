@@ -1,3 +1,40 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "user-avatar",
+      "description": "Default user avatar",
+      "imageUrl": "https://images.unsplash.com/photo-1754920957930-e146600b28d5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxhYnN0cmFjdCUyMHBlcnNvbnxlbnwwfHx8fDE3NjEyMzA0NDh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "abstract person"
+    },
+    {
+      "id": "link-placeholder-1",
+      "description": "Placeholder for link card",
+      "imageUrl": "https://images.unsplash.com/photo-1518770660439-4636190af475?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHx0ZWNobm9sb2d5fGVufDB8fHx8MTc2MTI5MDc2MXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "technology"
+    },
+    {
+      "id": "link-placeholder-2",
+      "description": "Placeholder for link card",
+      "imageUrl": "https://images.unsplash.com/photo-1509343256512-d77a5cb3791b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxkZXNpZ258ZW58MHx8fHwxNzYxMjkwNzYxfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "design"
+    },
+    {
+      "id": "link-placeholder-3",
+      "description": "Placeholder for link card",
+      "imageUrl": "https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxidXNpbmVzc3xlbnwwfHx8fDE3NjEyOTA3NjF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "business"
+    },
+    {
+      "id": "link-placeholder-4",
+      "description": "Placeholder for link card",
+      "imageUrl": "https://images.unsplash.com/photo-1585241936939-be4099591252?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxhcnRpY2xlfGVufDB8fHx8MTc2MTI5MDc2Mnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "article"
+    },
+    {
+      "id": "link-placeholder-5",
+      "description": "Placeholder for link card",
+      "imageUrl": "https://images.unsplash.com/photo-1518773553398-650c184e0bb3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxjb2RlfGVufDB8fHx8MTc2MTI5MDc2Mnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "code"
+    }
+  ]
 }
