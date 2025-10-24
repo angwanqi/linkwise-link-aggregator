@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { addLinkAction } from '@/app/actions';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState, useCallback } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
@@ -33,7 +33,14 @@ function SubmitButton() {
 export default function AddLinkDialog({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
   const initialState = { message: '', isError: false };
-  const formActionWithUser = (prevState: any, formData: FormData) => addLinkAction(prevState, formData, user);
+
+  const formActionWithUser = useCallback(
+    (prevState: any, formData: FormData) => {
+      return addLinkAction(prevState, formData, user);
+    },
+    [user]
+  );
+  
   const [state, dispatch] = useActionState(formActionWithUser, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
