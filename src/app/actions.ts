@@ -1,7 +1,6 @@
 'use server';
 
 import { z } from 'zod';
-import { getAuth } from 'firebase/auth';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { summarizeLink } from '@/ai/flows/auto-summarize-link';
@@ -68,7 +67,7 @@ export async function addLinkAction(prevState: any, formData: FormData, user: {u
     const imageUrl = randomImage.imageUrl;
 
     // Stage 5: Save to Firestore
-    await addDoc(collection(firestore, 'links'), {
+    await addDoc(collection(firestore, 'users', user.uid, 'links'), {
       userId: user.uid,
       url,
       title,

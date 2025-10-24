@@ -19,8 +19,7 @@ export default function DashboardPage() {
   const linksQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
-      collection(firestore, 'links'),
-      where('userId', '==', user.uid),
+      collection(firestore, 'users', user.uid, 'links'),
       orderBy('createdAt', 'desc')
     );
   }, [firestore, user]);
