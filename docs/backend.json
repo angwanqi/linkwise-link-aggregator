@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the LinkWise application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "googleId": {
+          "type": "string",
+          "description": "The Google ID of the user.  This is the identifier provided by Google after authentication."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's display name."
+        }
+      },
+      "required": [
+        "id",
+        "googleId",
+        "email",
+        "name"
+      ]
+    },
+    "Link": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Link",
+      "type": "object",
+      "description": "Represents a saved web link.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Link entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Link)"
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL of the saved link.",
+          "format": "uri"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the web page."
+        },
+        "summary": {
+          "type": "string",
+          "description": "The AI-generated summary of the web page."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The date and time when the link was saved.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "url",
+        "title",
+        "summary",
+        "createdAt"
+      ]
+    },
+    "Tag": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Tag",
+      "type": "object",
+      "description": "Represents a tag used to categorize links.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Tag entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the tag."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "LinkTag": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "LinkTag",
+      "type": "object",
+      "description": "Represents the many-to-many relationship between links and tags.",
+      "properties": {
+        "linkId": {
+          "type": "string",
+          "description": "Reference to Link. (Relationship: Link N:N Tag)"
+        },
+        "tagId": {
+          "type": "string",
+          "description": "Reference to Tag. (Relationship: Link N:N Tag)"
+        }
+      },
+      "required": [
+        "linkId",
+        "tagId"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. Accessible only by the authenticated user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, matching the Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/links/{linkId}",
+        "definition": {
+          "entityName": "Link",
+          "schema": {
+            "$ref": "#/backend/entities/Link"
+          },
+          "description": "Stores links created by the user. Accessible only by the authenticated user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, matching the Firebase Auth UID."
+            },
+            {
+              "name": "linkId",
+              "description": "The unique identifier for the link."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/tags/{tagId}",
+        "definition": {
+          "entityName": "Tag",
+          "schema": {
+            "$ref": "#/backend/entities/Tag"
+          },
+          "description": "Stores tags created by the user. Accessible only by the authenticated user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, matching the Firebase Auth UID."
+            },
+            {
+              "name": "tagId",
+              "description": "The unique identifier for the tag."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/linkTags/{linkTagId}",
+        "definition": {
+          "entityName": "LinkTag",
+          "schema": {
+            "$ref": "#/backend/entities/LinkTag"
+          },
+          "description": "Stores the relationship between links and tags for a specific user. Accessible only by the authenticated user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, matching the Firebase Auth UID."
+            },
+            {
+              "name": "linkTagId",
+              "description": "The unique identifier for the linkTag."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging, following the principles of Authorization Independence, Clarity of Intent, DBAC, and QAPs. It uses denormalization to avoid hierarchical authorization dependencies and structural segregation to maintain a homogeneous security posture within collections.\n\n*   **Users (Private Data):** Each user has a dedicated collection (`/users/{userId}`) for their data, ensuring only the authenticated user can access it. This aligns with the principle of path-based ownership.\n*   **Links (User-Owned Data):** Links are stored within each user's document (`/users/{userId}/links/{linkId}`). This structure facilitates secure access, making ownership clear and rules efficient.\n*   **Tags (User-Owned Data):** Tags are stored within each user's document (`/users/{userId}/tags/{tagId}`). This allows tags to be specific to each user.\n*   **LinkTags (Relationship Table):** The many-to-many relationship between links and tags is handled within each user's document (`/users/{userId}/linkTags/{linkTagId}`).\n\n**Authorization Independence:** User-specific data is nested under `/users/{userId}`, eliminating the need for `get()` calls to verify ownership. All relevant authorization information is directly available within each document. This is achieved by ensuring all documents are accessible via path-based ownership.\n\n**QAPs Support:** The structure supports secure `list` operations. Listing links or tags is restricted to the authenticated user's specific path, preventing unauthorized access to other users' data. The segregation of data into user-specific subcollections ensures that rules can be applied without filtering."
+  }
+}

@@ -1,0 +1,155 @@
+/**
+ * @fileOverview Firestore Security Rules for LinkWise.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model. Each user's data (profile, links, tags, linkTags)
+ * is stored under their unique user ID, ensuring that only the authenticated user can access their own data.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profile information.
+ * - /users/{userId}/links/{linkId}: Stores links created by the user.
+ * - /users/{userId}/tags/{tagId}: Stores tags created by the user.
+ * - /users/{userId}/linkTags/{linkTagId}: Stores the relationship between links and tags for a specific user.
+ *
+ * Key Security Decisions:
+ * - Users cannot list all users in the /users collection.
+ * - All data is private to the owning user.
+ * - Authorization is based on path-based ownership.
+ *
+ * Denormalization for Authorization:
+ * - The 'userId' field on Link documents is used for authorization, avoiding the need for extra reads.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Ensures that only the authenticated user can access their profile information.
+     * @path /users/{userId}
+     * @allow (create) - User with UID 'user123' can create their profile document with id 'user123'.
+     *           request.auth.uid == 'user123' and request.resource.data.id == 'user123'.
+     * @allow (get) - User with UID 'user123' can read their profile document with id 'user123'.
+     *           request.auth.uid == 'user123'.
+     * @allow (update) - User with UID 'user123' can update their profile document with id 'user123'.
+     *           request.auth.uid == 'user123' and resource.data.id == 'user123'.
+     * @allow (delete) - User with UID 'user123' can delete their profile document with id 'user123'.
+     *           request.auth.uid == 'user123' and resource.data.id == 'user123'.
+     * @deny (create) - User with UID 'user456' cannot create a profile document with id 'user123'.
+     *           request.auth.uid != 'user123'.
+     * @deny (get) - User with UID 'user456' cannot read the profile document with id 'user123'.
+     *           request.auth.uid != 'user123'.
+     * @deny (update) - User with UID 'user456' cannot update the profile document with id 'user123'.
+     *           request.auth.uid != 'user123'.
+     * @deny (delete) - User with UID 'user456' cannot delete the profile document with id 'user123'.
+     *           request.auth.uid != 'user123'.
+     * @principle Enforces document ownership for all operations on user profiles.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Ensures that only the authenticated user can access their own links.
+     * @path /users/{userId}/links/{linkId}
+     * @allow (create) - User 'user123' creates a link under their ID.
+     *          request.auth.uid == 'user123' && request.resource.data.userId == 'user123'
+     * @allow (get) - User 'user123' reads a link under their ID.
+     *          request.auth.uid == 'user123'.
+     * @allow (update) - User 'user123' updates a link under their ID.
+     *          request.auth.uid == 'user123' && resource.data.userId == 'user123'.
+     * @allow (delete) - User 'user123' deletes a link under their ID.
+     *          request.auth.uid == 'user123' && resource.data.userId == 'user123'.
+     * @deny (create) - User 'user456' tries to create a link under user 'user123'.
+     *          request.auth.uid != 'user123'.
+     * @deny (get) - User 'user456' tries to read a link under user 'user123'.
+     *          request.auth.uid != 'user123'.
+     * @deny (update) - User 'user456' tries to update a link under user 'user123'.
+     *          request.auth.uid != 'user123'.
+     * @deny (delete) - User 'user456' tries to delete a link under user 'user123'.
+     *          request.auth.uid != 'user123'.
+     * @principle Enforces document ownership for writes and reads within user-owned subcollections.
+     */
+    match /users/{userId}/links/{linkId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Ensures that only the authenticated user can access their own tags.
+     * @path /users/{userId}/tags/{tagId}
+     * @allow (create) - User 'user123' creates a tag under their ID.
+     *          request.auth.uid == 'user123'.
+     * @allow (get) - User 'user123' reads a tag under their ID.
+     *          request.auth.uid == 'user123'.
+     * @allow (update) - User 'user123' updates a tag under their ID.
+     *          request.auth.uid == 'user123'.
+     * @allow (delete) - User 'user123' deletes a tag under their ID.
+     *          request.auth.uid == 'user123'.
+     * @deny (create) - User 'user456' tries to create a tag under user 'user123'.
+     *          request.auth.uid != 'user123'.
+     * @deny (get) - User 'user456' tries to read a tag under user 'user123'.
+     *          request.auth.uid != 'user123'.
+     * @deny (update) - User 'user456' tries to update a tag under user 'user123'.
+     *          request.auth.uid != 'user123'.
+     * @deny (delete) - User 'user456' tries to delete a tag under user 'user123'.
+     *          request.auth.uid != 'user123'.
+     * @principle Enforces document ownership for writes and reads within user-owned subcollections.
+     */
+    match /users/{userId}/tags/{tagId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Ensures that only the authenticated user can access their own linkTags.
+     * @path /users/{userId}/linkTags/{linkTagId}
+     * @allow (create) - User 'user123' creates a linkTag under their ID.
+     *          request.auth.uid == 'user123'.
+     * @allow (get) - User 'user123' reads a linkTag under their ID.
+     *          request.auth.uid == 'user123'.
+     * @allow (update) - User 'user123' updates a linkTag under their ID.
+     *          request.auth.uid == 'user123'.
+     * @allow (delete) - User 'user123' deletes a linkTag under their ID.
+     *          request.auth.uid == 'user123'.
+     * @deny (create) - User 'user456' tries to create a linkTag under user 'user123'.
+     *          request.auth.uid != 'user123'.
+     * @deny (get) - User 'user456' tries to read a linkTag under user 'user123'.
+     *          request.auth.uid != 'user123'.
+     * @deny (update) - User 'user456' tries to update a linkTag under user 'user123'.
+     *          request.auth.uid != 'user123'.
+     * @deny (delete) - User 'user456' tries to delete a linkTag under user 'user123'.
+     *          request.auth.uid != 'user123'.
+     * @principle Enforces document ownership for writes and reads within user-owned subcollections.
+     */
+    match /users/{userId}/linkTags/{linkTagId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+
+  // Helper functions
+  function isSignedIn() {
+    return request.auth != null;
+  }
+
+  function isOwner(userId) {
+    return isSignedIn() && request.auth.uid == userId;
+  }
+
+  function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+  }
+}
