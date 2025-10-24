@@ -14,7 +14,7 @@ const AddLinkSchema = z.object({
 
 async function getUrlTitle(url: string): Promise<string> {
   try {
-    const response = await fetch(url, { headers: { 'User-Agent': 'LinkWiseBot/1.0' } });
+    const response = await fetch(url, { headers: { 'User-Agent': 'LinkWiseBot/1.0' }, next: { revalidate: 3600 } });
     if (!response.ok) {
       return new URL(url).hostname;
     }
@@ -27,10 +27,10 @@ async function getUrlTitle(url: string): Promise<string> {
   }
 }
 
-export async function addLinkAction(prevState: any, formData: FormData, user: {uid: string} | null) {
-  if (!user) {
+export async function addLinkAction(uid: string | null, prevState: any, formData: FormData) {
+  if (!uid) {
     return {
-      message: 'Authentication required.',
+      message: 'Authentication required. Please sign in.',
       isError: true,
     };
   }
@@ -53,22 +53,23 @@ export async function addLinkAction(prevState: any, formData: FormData, user: {u
     // Stage 1: Get Title
     const title = await getUrlTitle(url);
 
-    // Stage 2: AI Summarization
-    const summaryResult = await summarizeLink({ link: url });
+    // Stage 2: AI Summarization & Tagging (run in parallel)
+    const [summaryResult, tagsResult] = await Promise.all([
+      summarizeLink({ link: url }),
+      generateTags({ url, title, summary: '' }) // Pass empty summary initially for faster tagging
+    ]);
+    
     const summary = summaryResult.summary;
-
-    // Stage 3: AI Tagging
-    const tagsResult = await generateTags({ url, title, summary });
     const tags = tagsResult.tags;
 
-    // Stage 4: Get a random placeholder image
+    // Stage 3: Get a random placeholder image
     const linkPlaceholders = placeholderImages.filter(img => img.id.startsWith('link-placeholder-'));
     const randomImage = linkPlaceholders[Math.floor(Math.random() * linkPlaceholders.length)];
     const imageUrl = randomImage.imageUrl;
 
-    // Stage 5: Save to Firestore
-    addDocumentNonBlocking(collection(firestore, 'users', user.uid, 'links'), {
-      userId: user.uid,
+    // Stage 4: Save to Firestore
+    addDocumentNonBlocking(collection(firestore, 'users', uid, 'links'), {
+      userId: uid,
       url,
       title,
       summary,
@@ -81,8 +82,9 @@ export async function addLinkAction(prevState: any, formData: FormData, user: {u
     return { message: 'Link added successfully!', isError: false };
   } catch (error) {
     console.error('Error processing link:', error);
+    const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
     return {
-      message: 'Failed to process link. The AI may be unavailable or the URL is not accessible.',
+      message: `Failed to process link. The AI may be unavailable or the URL is not accessible. (${errorMessage})`,
       isError: true,
     };
   }

@@ -34,14 +34,10 @@ export default function AddLinkDialog({ children }: { children: React.ReactNode 
   const { user } = useUser();
   const initialState = { message: '', isError: false };
 
-  const formActionWithUser = useCallback(
-    (prevState: any, formData: FormData) => {
-      return addLinkAction(prevState, formData, user);
-    },
-    [user]
-  );
+  // Bind the user.uid to the action. This creates a stable function reference.
+  const formAction = addLinkAction.bind(null, user?.uid ?? null);
   
-  const [state, dispatch] = useActionState(formActionWithUser, initialState);
+  const [state, dispatch] = useActionState(formAction, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
@@ -67,6 +63,8 @@ export default function AddLinkDialog({ children }: { children: React.ReactNode 
 
   const onOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
+      // Reset form state and errors when dialog is closed
+      dispatch(initialState);
       formRef.current?.reset();
     }
     setOpen(isOpen);
