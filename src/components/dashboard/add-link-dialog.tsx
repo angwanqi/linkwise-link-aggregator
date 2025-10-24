@@ -14,11 +14,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { addLinkAction } from '@/app/actions';
-import { useActionState, useEffect, useRef, useState, useCallback } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, addDocumentNonBlocking } from '@/firebase';
+import { collection, serverTimestamp } from 'firebase/firestore';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -32,7 +33,8 @@ function SubmitButton() {
 
 export default function AddLinkDialog({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
-  const initialState = { message: '', isError: false };
+  const firestore = useFirestore();
+  const initialState = { data: null, message: '', isError: false };
 
   // Bind the user.uid to the action. This creates a stable function reference.
   const formAction = addLinkAction.bind(null, user?.uid ?? null);
@@ -43,6 +45,8 @@ export default function AddLinkDialog({ children }: { children: React.ReactNode 
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    if (!state) return;
+    
     if (state.message) {
       if (state.isError) {
         toast({
@@ -50,20 +54,26 @@ export default function AddLinkDialog({ children }: { children: React.ReactNode 
           description: state.message,
           variant: 'destructive',
         });
-      } else {
+      } else if (state.data && user) {
+        // Data processing was successful on server, now add to Firestore on client
+        addDocumentNonBlocking(collection(firestore, 'users', user.uid, 'links'), {
+            ...state.data,
+            createdAt: serverTimestamp(),
+        });
         toast({
           title: 'Success!',
-          description: state.message,
+          description: "Link added successfully!",
         });
         formRef.current?.reset();
         setOpen(false);
       }
     }
-  }, [state, toast]);
+  }, [state, toast, firestore, user]);
 
   const onOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
       // Reset form state and errors when dialog is closed
+      // @ts-ignore
       dispatch(initialState);
       formRef.current?.reset();
     }

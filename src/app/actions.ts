@@ -1,12 +1,10 @@
 'use server';
 
 import { z } from 'zod';
-import { collection, serverTimestamp } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { summarizeLink } from '@/ai/flows/auto-summarize-link';
 import { generateTags } from '@/ai/flows/intelligent-tagging';
 import { placeholderImages } from '@/lib/placeholder-images';
-import { initializeFirebase, addDocumentNonBlocking } from '@/firebase';
 
 const AddLinkSchema = z.object({
   url: z.string().url({ message: 'Please enter a valid URL.' }),
@@ -30,6 +28,7 @@ async function getUrlTitle(url: string): Promise<string> {
 export async function addLinkAction(uid: string | null, prevState: any, formData: FormData) {
   if (!uid) {
     return {
+      data: null,
       message: 'Authentication required. Please sign in.',
       isError: true,
     };
@@ -41,13 +40,13 @@ export async function addLinkAction(uid: string | null, prevState: any, formData
 
   if (!validatedFields.success) {
     return {
+      data: null,
       message: validatedFields.error.flatten().fieldErrors.url?.[0] || 'Invalid input.',
       isError: true,
     };
   }
 
   const { url } = validatedFields.data;
-  const { firestore } = initializeFirebase();
 
   try {
     // Stage 1: Get Title
@@ -67,23 +66,25 @@ export async function addLinkAction(uid: string | null, prevState: any, formData
     const randomImage = linkPlaceholders[Math.floor(Math.random() * linkPlaceholders.length)];
     const imageUrl = randomImage.imageUrl;
 
-    // Stage 4: Save to Firestore
-    addDocumentNonBlocking(collection(firestore, 'users', uid, 'links'), {
-      userId: uid,
-      url,
-      title,
-      summary,
-      tags,
-      imageUrl,
-      createdAt: serverTimestamp(),
-    });
-
     revalidatePath('/dashboard');
-    return { message: 'Link added successfully!', isError: false };
+    return { 
+      data: {
+        userId: uid,
+        url,
+        title,
+        summary,
+        tags,
+        imageUrl,
+      },
+      message: 'Link processed successfully!', 
+      isError: false 
+    };
+
   } catch (error) {
     console.error('Error processing link:', error);
     const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
     return {
+      data: null,
       message: `Failed to process link. The AI may be unavailable or the URL is not accessible. (${errorMessage})`,
       isError: true,
     };
