@@ -39,7 +39,7 @@ export default function LinkCard({ link }: { link: LinkType }) {
       </CardContent>
       <CardFooter className="flex flex-wrap gap-2">
         {link.tags.map((tag) => (
-          <Link key={tag} href={`/dashboard?tag=${encodeURIComponent(tag)}`} legacyBehavior>
+          <Link key={tag} href={`/dashboard?tag=${encodeURIComponent(tag)}`}>
             <Badge
               variant="secondary"
               className="cursor-pointer transition-colors hover:bg-secondary/80"
