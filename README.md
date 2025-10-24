@@ -39,3 +39,20 @@ bun dev
 ```
 
 Open [http://localhost:9002](http://localhost:9002) with your browser to see the result.
+
+## Deploying Your App
+
+When you deploy your application to a service like Firebase App Hosting, you need to authorize your app's domain for Firebase Authentication to work correctly.
+
+### Authorize Domain in Firebase
+1.  Go to the [Firebase Console](https://console.firebase.google.com/).
+2.  Select your project.
+3.  Navigate to **Authentication** in the left-hand menu.
+4.  Go to the **Settings** tab.
+5.  Under the **Authorized domains** section, click **Add domain**.
+6.  Enter the domain of your deployed application (e.g., `your-app-name.web.app`) and click **Add**.
+
+## Troubleshooting
+
+### Google Sign-in popup immediately closes after deploying
+This is typically because your deployed app's domain has not been authorized in your Firebase project. Please follow the "Authorize Domain in Firebase" steps above to resolve this.
