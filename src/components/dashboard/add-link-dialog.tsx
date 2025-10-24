@@ -18,6 +18,7 @@ import { useFormState, useFormStatus } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { useUser } from '@/firebase';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -30,8 +31,10 @@ function SubmitButton() {
 }
 
 export default function AddLinkDialog({ children }: { children: React.ReactNode }) {
+  const { user } = useUser();
   const initialState = { message: '', isError: false };
-  const [state, dispatch] = useFormState(addLinkAction, initialState);
+  const formActionWithUser = (prevState: any, formData: FormData) => addLinkAction(prevState, formData, user);
+  const [state, dispatch] = useFormState(formActionWithUser, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);

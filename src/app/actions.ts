@@ -1,13 +1,13 @@
 'use server';
 
 import { z } from 'zod';
-import { auth } from '@/lib/firebase';
+import { getAuth } from 'firebase/auth';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { revalidatePath } from 'next/cache';
 import { summarizeLink } from '@/ai/flows/auto-summarize-link';
 import { generateTags } from '@/ai/flows/intelligent-tagging';
 import { placeholderImages } from '@/lib/placeholder-images';
+import { initializeFirebase } from '@/firebase';
 
 const AddLinkSchema = z.object({
   url: z.string().url({ message: 'Please enter a valid URL.' }),
@@ -28,9 +28,8 @@ async function getUrlTitle(url: string): Promise<string> {
   }
 }
 
-export async function addLinkAction(prevState: any, formData: FormData) {
-  const currentUser = auth.currentUser;
-  if (!currentUser) {
+export async function addLinkAction(prevState: any, formData: FormData, user: {uid: string} | null) {
+  if (!user) {
     return {
       message: 'Authentication required.',
       isError: true,
@@ -49,6 +48,7 @@ export async function addLinkAction(prevState: any, formData: FormData) {
   }
 
   const { url } = validatedFields.data;
+  const { firestore } = initializeFirebase();
 
   try {
     // Stage 1: Get Title
@@ -68,8 +68,8 @@ export async function addLinkAction(prevState: any, formData: FormData) {
     const imageUrl = randomImage.imageUrl;
 
     // Stage 5: Save to Firestore
-    await addDoc(collection(db, 'links'), {
-      userId: currentUser.uid,
+    await addDoc(collection(firestore, 'links'), {
+      userId: user.uid,
       url,
       title,
       summary,

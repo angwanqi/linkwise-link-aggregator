@@ -1,49 +1,45 @@
-import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+'use client';
+
+import { collection, query, where, orderBy } from 'firebase/firestore';
+import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import type { Link } from '@/lib/types';
-import { getAuth } from 'firebase/auth/web-extension';
-import { redirect } from 'next/navigation';
-import { cookies } from 'next/headers';
+import { redirect, useSearchParams } from 'next/navigation';
 import TagSidebar from '@/components/dashboard/tag-sidebar';
 import LinkCard from '@/components/dashboard/link-card';
 import { PlusCircle, BookDashed } from 'lucide-react';
 import AddLinkDialog from '@/components/dashboard/add-link-dialog';
+import { useEffect } from 'react';
 
-async function getLinks(userId: string): Promise<Link[]> {
-  const linksQuery = query(
-    collection(db, 'links'),
-    where('userId', '==', userId),
-    orderBy('createdAt', 'desc')
-  );
-  const querySnapshot = await getDocs(linksQuery);
-  return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Link));
-}
+export default function DashboardPage() {
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+  const searchParams = useSearchParams();
+  const selectedTag = searchParams.get('tag');
 
-export default async function DashboardPage({
-  searchParams,
-}: {
-  searchParams: { tag?: string };
-}) {
-  const cookieStore = cookies();
-  const session = cookieStore.get('firebase-session');
-  let user;
+  const linksQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(
+      collection(firestore, 'links'),
+      where('userId', '==', user.uid),
+      orderBy('createdAt', 'desc')
+    );
+  }, [firestore, user]);
 
-  // This is a simplified way to get user on server. For production, consider more robust session management.
-  try {
-    if (session) {
-      const decodedClaims = await getAuth().verifySessionCookie(session.value, true);
-      user = decodedClaims;
+  const { data: allLinks, isLoading: linksLoading } = useCollection<Link>(linksQuery);
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      redirect('/');
     }
-  } catch (error) {
-    // Session cookie is invalid.
+  }, [user, isUserLoading]);
+  
+  if (isUserLoading || linksLoading || !allLinks) {
+    return (
+       <div className="flex h-[80vh] items-center justify-center">
+        <BookDashed className="h-12 w-12 animate-pulse text-primary" />
+      </div>
+    );
   }
-
-  if (!user) {
-    redirect('/');
-  }
-
-  const allLinks = await getLinks(user.uid);
-  const selectedTag = searchParams.tag;
 
   const filteredLinks = selectedTag
     ? allLinks.filter(link => link.tags.includes(selectedTag))
@@ -54,7 +50,7 @@ export default async function DashboardPage({
   return (
     <div className="container mx-auto grid grid-cols-1 gap-8 px-4 py-8 md:grid-cols-4 lg:grid-cols-5">
       <aside className="col-span-1 md:sticky md:top-24 h-fit">
-        <TagSidebar allTags={allTags} selectedTag={selectedTag} />
+        <TagSidebar allTags={allTags} selectedTag={selectedTag ?? undefined} />
       </aside>
       <div className="md:col-span-3 lg:col-span-4">
         {filteredLinks.length > 0 ? (

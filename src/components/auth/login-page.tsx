@@ -3,8 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-import { useAuth } from '@/components/providers/auth-provider';
+import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { BookMarked } from 'lucide-react';
 
@@ -19,14 +18,15 @@ const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
 
 
 export default function LoginPage() {
-  const { user, loading } = useAuth();
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && user) {
+    if (!isUserLoading && user) {
       router.push('/dashboard');
     }
-  }, [user, loading, router]);
+  }, [user, isUserLoading, router]);
 
   const handleSignIn = async () => {
     const provider = new GoogleAuthProvider();
@@ -38,7 +38,7 @@ export default function LoginPage() {
     }
   };
 
-  if (loading || user) {
+  if (isUserLoading || user) {
     return (
       <div className="flex h-screen items-center justify-center">
         <BookMarked className="h-12 w-12 animate-pulse text-primary" />
